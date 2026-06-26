@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MatchUp — Yangi do'stlar top</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0A0F1E;
+      --surface:   #1E2740;
+      --surface2:  #252E48;
+      --coral:     #FF4560;
+      --coral-dim: #C42E47;
+      --gold:      #FFBE3D;
+      --text:      #F0F4FF;
+      --muted:     #8B97B5;
+      --success:   #2ECC71;
+      --border:    rgba(255,255,255,0.07);
+      --glow:      rgba(255,69,96,0.25);
+      --radius:    16px;
+      --transition: 0.28s cubic-bezier(0.4,0,0.2,1);
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ─── SCREENS ─── */
+    .screen {
+      position: fixed; inset: 0;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      transform: translateY(12px);
+      overflow-y: auto;
+      padding: 20px;
+    }
+    .screen.active {
+      opacity: 1; pointer-events: all; transform: none;
+    }
+
+    /* ─── SPLASH ─── */
+    #screen-splash {
+      background: radial-gradient(ellipse at 60% 30%, rgba(255,69,96,0.18) 0%, transparent 60%),
+                  radial-gradient(ellipse at 20% 80%, rgba(255,190,61,0.10) 0%, transparent 50%),
+                  var(--bg);
+    }
+    .splash-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(52px, 10vw, 88px);
+      font-weight: 800;
+      letter-spacing: -2px;
+      line-height: 1;
+      text-align: center;
+    }
+    .splash-logo span { color: var(--coral); }
+    .splash-tagline {
+      margin-top: 14px;
+      font-size: 16px;
+      color: var(--muted);
+      text-align: center;
+      letter-spacing: 0.5px;
+    }
+    .splash-actions {
+      margin-top: 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 360px;
+    }
+
+    /* ─── BUTTONS ─── */
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px 24px;
+      border-radius: 12px;
+      font-family: 'Inter', sans-serif;
+      font-size: 15px; font-weight: 600;
+      cursor: pointer; border: none;
+      transition: var(--transition);
+      letter-spacing: 0.2px;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--coral);
+      color: #fff;
+      box-shadow: 0 4px 24px var(--glow);
+    }
+    .btn-primary:hover { background: #ff2d50; transform: translateY(-1px); box-shadow: 0 6px 32px rgba(255,69,96,0.4); }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { background: var(--surface2); border-color: rgba(255,255,255,0.14); }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .btn-ghost:hover { color: var(--text); }
+
+    .btn-google {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .btn-google:hover { background: var(--surface2); }
+
+    .btn-sm {
+      padding: 9px 18px;
+      font-size: 13px;
+      border-radius: 9px;
+    }
+
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+    /* ─── CARD / FORM ─── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      width: 100%;
+      max-width: 440px;
+    }
+    .card-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px; font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .card-sub {
+      font-size: 14px; color: var(--muted);
+      margin-bottom: 28px; line-height: 1.5;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+    .field label { font-size: 12px; font-weight: 600; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; }
+    .field input, .field select {
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px; color: var(--text);
+      transition: var(--transition);
+      outline: none;
+    }
+    .field input:focus, .field select:focus {
+      border-color: var(--coral);
+      box-shadow: 0 0 0 3px rgba(255,69,96,0.15);
+    }
+    .field input::placeholder { color: var(--muted); }
+    .field select option { background: var(--surface); }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Gender toggle */
+    .gender-toggle {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px; margin-bottom: 16px;
+    }
+    .gender-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 6px; padding: 16px 10px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 13px; font-weight: 600; color: var(--muted);
+    }
+    .gender-btn span.icon { font-size: 28px; }
+    .gender-btn:hover { border-color: rgba(255,69,96,0.4); color: var(--text); }
+    .gender-btn.selected { border-color: var(--coral); background: rgba(255,69,96,0.1); color: var(--coral); }
+
+    /* ─── AVATAR UPLOAD ─── */
+    .avatar-upload {
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .avatar-circle {
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: var(--bg);
+      border: 2px dashed rgba(255,69,96,0.4);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; overflow: hidden;
+      transition: var(--transition);
+      font-size: 32px;
+    }
+    .avatar-circle:hover { border-color: var(--coral); }
+    .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-upload-btn { font-size: 12px; color: var(--coral); cursor: pointer; font-weight: 600; }
+    .avatar-upload input[type="file"] { display: none; }
+
+    /* ─── DIVIDER ─── */
+    .divider {
+      display: flex; align-items: center; gap: 12px;
+      margin: 20px 0;
+      font-size: 12px; color: var(--muted);
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1;
+      height: 1px; background: var(--border);
+    }
+
+    /* ─── NAVBAR ─── */
+    .navbar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 60px;
+      background: rgba(10,15,30,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px;
+      z-index: 100;
+    }
+    .nav-logo {
+      font-family: 'Syne', sans-serif;
+      font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    }
+    .nav-logo span { color: var(--coral); }
+    .nav-right { display: flex; align-items: center; gap: 12px; }
+    .nav-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--coral);
+      overflow: hidden; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .nav-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* ─── VOTE SCREEN ─── */
+    #screen-vote {
+      padding-top: 80px;
+    }
+    .vote-header {
+      text-align: center; margin-bottom: 32px;
+    }
+    .vote-header h2 {
+      font-family: 'Syne', sans-serif;
+      font-size: 28px; font-weight: 700;
+    }
+    .vote-header p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+    .vote-arena {
+      display: flex;
+      gap: 20px;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      max-width: 720px;
+    }
+
+    .vote-card {
+      flex: 1;
+      max-width: 300px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      position: relative;
+      transform-style: preserve-3d;
+    }
+    .vote-card:hover {
+      transform: translateY(-6px) scale(1.02);
+      border-color: var(--coral);
+      box-shadow: 0 16px 48px rgba(255,69,96,0.3);
+    }
+    .vote-card.chosen {
+      animation: chosen-pulse 0.5s ease forwards;
+    }
+    .vote-card.rejected {
+      animation: rejected-fade 0.4s ease forwards;
+    }
+    @keyframes chosen-pulse {
+      0%   { transform: scale(1.02); box-shadow: 0 0 0 0 rgba(255,69,96,0.6); }
+      50%  { transform: scale(1.05); box-shadow: 0 0 0 16px rgba(255,69,96,0); }
+      100% { transform: scale(1); opacity: 0; }
+    }
+    @keyframes rejected-fade {
+      to { opacity: 0; transform: translateX(30px); }
+    }
+
+    .vote-card-img {
+      width: 100%; aspect-ratio: 3/4;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 72px;
+      overflow: hidden;
+    }
+    .vote-card-img img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .vote-card-info {
+      padding: 16px;
+    }
+    .vote-card-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px; font-weight: 700;
+    }
+    .vote-card-meta {
+      font-size: 12px; color: var(--muted);
+      margin-top: 4px; line-height: 1.6;
+    }
+    .vote-card-location {
+      display: flex; align-items: center; gap: 4px;
+      font-size: 12px; color: var(--muted); margin-top: 6px;
+    }
+    .vote-card-badge {
+      position: absolute; top: 12px; right: 12px;
+      background: rgba(0,0,0,0.6);
+      backdrop-filter: blur(8px);
+      border-radius: 20px;
+      padding: 4px 10px;
+      font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .vote-vs {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 8px; flex-shrink: 0;
+    }
+    .vs-badge {
+      width: 44px; height: 44px;
+      background: var(--coral);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Syne', sans-serif;
+      font-size: 14px; font-weight: 800;
+      box-shadow: 0 0 24px var(--glow);
+    }
+    .vote-skip {
+      margin-top: 6px;
+      font-size: 12px; color: var(--muted);
+      cursor: pointer; text-decoration: underline;
+    }
+
+    /* ─── NOTIFICATIONS DOT ─── */
+    .notif-dot {
+      position: relative;
+    }
+    .notif-dot::after {
+      content: '';
+      position: absolute; top: -2px; right: -2px;
+      width: 8px; height: 8px;
+      background: var(--coral);
+      border-radius: 50%;
+      border: 2px solid var(--bg);
+    }
+
+    /* ─── REQUESTS PANEL ─── */
+    .requests-panel {
+      position: fixed; top: 60px; right: 0;
+      width: 340px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      height: calc(100vh - 60px);
+      transform: translateX(100%);
+      transition: transform 0.3s ease;
+      overflow-y: auto;
+      z-index: 90;
+      padding: 20px;
+    }
+    .requests-panel.open { transform: none; }
+    .panel-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px; font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .request-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px;
+      background: var(--bg);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .req-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; overflow: hidden; flex-shrink: 0;
+    }
+    .req-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .req-info { flex: 1; }
+    .req-name { font-size: 14px; font-weight: 600; }
+    .req-meta { font-size: 12px; color: var(--muted); }
+    .req-actions { display: flex; gap: 6px; margin-top: 8px; }
+
+    /* ─── FRIENDS GRID ─── */
+    .friends-section {
+      margin-top: 80px;
+      width: 100%;
+      max-width: 720px;
+      padding: 0 16px 80px;
+    }
+    .section-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px; font-weight: 700;
+      margin-bottom: 16px;
+    }
+    .friends-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 12px;
+    }
+    .friend-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      transition: var(--transition);
+    }
+    .friend-card:hover { border-color: rgba(255,69,96,0.3); transform: translateY(-2px); }
+    .friend-card-img {
+      width: 100%; aspect-ratio: 1;
+      background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; overflow: hidden;
+    }
+    .friend-card-img img { width: 100%; height: 100%; object-fit: cover; }
+    .friend-card-body { padding: 10px; }
+    .friend-card-name { font-size: 13px; font-weight: 600; }
+    .friend-card-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .online-dot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      background: var(--success);
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    /* ─── PROFILE SCREEN ─── */
+    .profile-page {
+      width: 100%; max-width: 520px;
+      padding-top: 80px; padding-bottom: 40px;
+    }
+    .profile-hero {
+      display: flex; flex-direction: column; align-items: center;
+      padding: 32px;
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .profile-avatar {
+      width: 100px; height: 100px;
+      border-radius: 50%;
+      border: 3px solid var(--coral);
+      overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px; margin-bottom: 16px;
+      background: var(--bg);
+    }
+    .profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .profile-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 24px; font-weight: 700;
+    }
+    .profile-role { font-size: 14px; color: var(--muted); margin-top: 4px; }
+    .profile-stats {
+      display: flex; gap: 32px; margin-top: 20px;
+    }
+    .stat { text-align: center; }
+    .stat-num { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; }
+    .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .profile-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px; margin-bottom: 12px;
+    }
+    .profile-section-title { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 14px; font-weight: 600; }
+    .profile-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 14px;
+    }
+    .profile-row:last-child { border-bottom: none; }
+    .profile-row-val { color: var(--muted); font-size: 14px; }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 20px;
+    }
+    .modal-overlay.open { opacity: 1; pointer-events: all; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+      max-width: 400px; width: 100%;
+      transform: scale(0.95);
+      transition: transform 0.25s ease;
+    }
+    .modal-overlay.open .modal { transform: scale(1); }
+    .modal-title {
+      font-family: 'Syne', sans-serif;
+      font-size: 20px; font-weight: 700; margin-bottom: 8px;
+    }
+    .modal-body { font-size: 14px; color: var(--muted); line-height: 1.6; margin-bottom: 20px; }
+    .modal-actions { display: flex; gap: 10px; }
+    .social-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 14px;
+      background: var(--bg);
+      border-radius: 12px;
+      text-decoration: none;
+      color: var(--text);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      transition: var(--transition);
+      font-size: 14px; font-weight: 600;
+    }
+    .social-link:hover { border-color: var(--coral); background: rgba(255,69,96,0.08); }
+    .social-icon { font-size: 22px; }
+
+    /* ─── TOAST ─── */
+    .toast-container {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      z-index: 300; display: flex; flex-direction: column; gap: 8px;
+      align-items: center;
+    }
+    .toast {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 20px;
+      font-size: 13px; font-weight: 500;
+      white-space: nowrap;
+      animation: toast-in 0.3s ease, toast-out 0.3s ease 2.5s forwards;
+    }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.error   { border-color: var(--coral);   color: var(--coral);   }
+    @keyframes toast-in  { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes toast-out { to   { opacity: 0; transform: translateY(10px); } }
+
+    /* ─── BOTTOM NAV ─── */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      height: 64px;
+      background: rgba(10,15,30,0.92);
+      backdrop-filter: blur(16px);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-around;
+      z-index: 100;
+    }
+    .bottom-nav-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      background: none; border: none; cursor: pointer;
+      color: var(--muted); font-size: 11px; font-weight: 600;
+      padding: 8px 16px; border-radius: 10px;
+      transition: var(--transition);
+    }
+    .bottom-nav-btn .icon { font-size: 22px; }
+    .bottom-nav-btn.active { color: var(--coral); }
+    .bottom-nav-btn:hover { color: var(--text); }
+
+    /* ─── EMPTY STATE ─── */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 12px; padding: 48px 20px; text-align: center;
+    }
+    .empty-state .icon { font-size: 48px; }
+    .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 18px; }
+    .empty-state p { font-size: 14px; color: var(--muted); max-width: 260px; }
+
+    /* ─── STEP INDICATOR ─── */
+    .steps {
+      display: flex; align-items: center; gap: 8px;
+      margin-bottom: 24px;
+    }
+    .step-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: var(--transition);
+    }
+    .step-dot.active { background: var(--coral); width: 24px; border-radius: 4px; }
+    .step-dot.done   { background: var(--success); }
+
+    /* Score bar */
+    .score-bar {
+      position: fixed; top: 60px; left: 0; right: 0;
+      height: 3px; background: var(--border);
+      z-index: 99;
+    }
+    .score-fill {
+      height: 100%; background: linear-gradient(90deg, var(--coral), var(--gold));
+      transition: width 0.6s ease;
+    }
+
+    /* ─── LOADING SPINNER ─── */
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--coral);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-screen {
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      font-size: 14px; color: var(--muted);
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 600px) {
+      .vote-arena { flex-direction: column; align-items: center; }
+      .vote-card { max-width: 100%; }
+      .vote-vs { flex-direction: row; }
+      .friends-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 1: SPLASH / AUTH
+═══════════════════════════════════════════════════ -->
+<div class="screen active" id="screen-splash">
+  <div class="splash-logo">Match<span>Up</span></div>
+  <div class="splash-tagline">Yangi do'stlar toping — tanlang, yoqing, bog'laning</div>
+  <div class="splash-actions">
+    <button class="btn btn-google" id="btn-google">
+      <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.2l6.8-6.8C35.7 2.4 30.2 0 24 0 14.6 0 6.5 5.5 2.6 13.5l8 6.2C12.5 13 17.9 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.2-.4-4.7H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8C43.9 37.3 46.5 31.3 46.5 24.5z"/><path fill="#FBBC05" d="M10.6 28.3A14.6 14.6 0 0 1 9.5 24c0-1.5.3-3 .7-4.3l-8-6.2A23.7 23.7 0 0 0 0 24c0 3.8.9 7.4 2.5 10.5l8-6.2z"/><path fill="#34A853" d="M24 48c6.3 0 11.6-2.1 15.5-5.7l-7.5-5.8c-2 1.4-4.7 2.2-8 2.2-6.1 0-11.3-3.5-13.4-8.4l-8 6.2C6.5 42.5 14.6 48 24 48z"/></svg>
+      Google bilan kirish
+    </button>
+    <div class="divider">yoki</div>
+    <button class="btn btn-primary" id="btn-email-login">Email bilan kirish / ro'yxatdan o'tish</button>
+    <button class="btn btn-ghost" id="btn-demo">🚀 Demo rejimida sinab ko'rish</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 2: EMAIL AUTH
+═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-auth">
+  <div class="card">
+    <div class="steps">
+      <div class="step-dot active" id="step1"></div>
+      <div class="step-dot" id="step2"></div>
+      <div class="step-dot" id="step3"></div>
+    </div>
+    <div id="auth-login-view">
+      <div class="card-title">Kirish</div>
+      <div class="card-sub">Akkauntingiz bo'lsa kiring, aks holda ro'yxatdan o'ting</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="auth-email" placeholder="sizning@email.com" />
+      </div>
+      <div class="field">
+        <label>Parol</label>
+        <input type="password" id="auth-password" placeholder="••••••••" />
+      </div>
+      <button class="btn btn-primary" id="btn-signin" style="width:100%;margin-top:4px;">Kirish</button>
+      <div class="divider">yangi foydalanuvchi?</div>
+      <button class="btn btn-secondary" id="btn-to-register" style="width:100%;">Ro'yxatdan o'tish</button>
+      <button class="btn btn-ghost" id="btn-back-to-splash" style="width:100%;margin-top:8px;">← Orqaga</button>
+    </div>
+    <div id="auth-register-view" style="display:none;">
+      <div class="card-title">Ro'yxatdan o'tish</div>
+      <div class="card-sub">Elektron pochta va parol o'rnating</div>
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="reg-email" placeholder="sizning@email.com" />
+      </div>
+      <div class="field">
+        <label>Parol</label>
+        <input type="password" id="reg-password" placeholder="Kamida 6 ta belgi" />
+      </div>
+      <button class="btn btn-primary" id="btn-signup" style="width:100%;margin-top:4px;">Davom etish →</button>
+      <button class="btn btn-ghost" id="btn-back-to-login" style="width:100%;margin-top:8px;">← Orqaga</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 3: PROFILE SETUP
+═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-setup">
+  <div class="card" style="max-width:480px;">
+    <div class="steps">
+      <div class="step-dot done"></div>
+      <div class="step-dot active"></div>
+      <div class="step-dot" id="step3-dot"></div>
+    </div>
+    <div class="card-title">Profilingizni to'ldiring</div>
+    <div class="card-sub">Bu ma'lumotlar boshqalarga siz haqingizda biror narsa aytib beradi</div>
+
+    <div class="avatar-upload" id="avatar-upload-area">
+      <div class="avatar-circle" id="avatar-preview" onclick="document.getElementById('avatar-file-input').click()">📷</div>
+      <label class="avatar-upload-btn">+ Rasm yuklash</label>
+      <input type="file" id="avatar-file-input" accept="image/*" />
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label>Ism</label>
+        <input type="text" id="setup-firstname" placeholder="Asilbek" />
+      </div>
+      <div class="field">
+        <label>Familiya</label>
+        <input type="text" id="setup-lastname" placeholder="Toshmatov" />
+      </div>
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label>Yosh</label>
+        <input type="number" id="setup-age" placeholder="22" min="16" max="99" />
+      </div>
+      <div class="field">
+        <label>Shahar</label>
+        <input type="text" id="setup-city" placeholder="Toshkent" />
+      </div>
+    </div>
+    <div class="field">
+      <label>Ish / O'qish joyi</label>
+      <input type="text" id="setup-work" placeholder="Toshkent Davlat Texnika Universiteti" />
+    </div>
+
+    <div style="margin-bottom:8px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:10px;">Jinsingiz</div>
+      <div class="gender-toggle">
+        <div class="gender-btn" id="gender-male" onclick="selectGender('male')">
+          <span class="icon">♂️</span>
+          Erkak
+        </div>
+        <div class="gender-btn" id="gender-female" onclick="selectGender('female')">
+          <span class="icon">♀️</span>
+          Ayol
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <div style="font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0.8px;text-transform:uppercase;margin-bottom:10px;">Ijtimoiy tarmoqlar (ixtiyoriy)</div>
+      <div class="field">
+        <label>Telegram username</label>
+        <input type="text" id="setup-telegram" placeholder="@username" />
+      </div>
+      <div class="field">
+        <label>Instagram username</label>
+        <input type="text" id="setup-instagram" placeholder="@username" />
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="btn-save-profile" style="width:100%;">Profil saqlash va boshlash →</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 4: MAIN VOTE
+═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-vote">
+  <nav class="navbar">
+    <div class="nav-logo">Match<span>Up</span></div>
+    <div class="nav-right">
+      <button class="btn btn-ghost btn-sm notif-dot" id="btn-open-requests" style="font-size:20px;padding:6px;">🔔</button>
+      <div class="nav-avatar" id="nav-avatar-btn" onclick="showScreen('screen-profile')">M</div>
+    </div>
+  </nav>
+  <div class="score-bar"><div class="score-fill" id="score-fill" style="width:0%"></div></div>
+
+  <div class="vote-header">
+    <h2>Kim ko'proq yoqadi? 🔥</h2>
+    <p id="vote-subtitle">Birini tanlang — ular sizga do'stlik so'rovi oladi</p>
+  </div>
+
+  <div class="vote-arena" id="vote-arena">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <span>Profillar yuklanmoqda...</span>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="bottom-nav-btn active" onclick="showScreen('screen-vote')">
+      <span class="icon">⚡</span> Tanlash
+    </button>
+    <button class="bottom-nav-btn" onclick="showScreen('screen-friends')">
+      <span class="icon">👥</span> Do'stlar
+    </button>
+    <button class="bottom-nav-btn" onclick="showScreen('screen-profile')">
+      <span class="icon">👤</span> Profil
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 5: FRIENDS
+═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-friends">
+  <nav class="navbar">
+    <div class="nav-logo">Match<span>Up</span></div>
+    <div class="nav-right">
+      <button class="btn btn-ghost btn-sm notif-dot" id="btn-open-requests2" style="font-size:20px;padding:6px;">🔔</button>
+      <div class="nav-avatar" onclick="showScreen('screen-profile')">M</div>
+    </div>
+  </nav>
+  <div class="friends-section">
+    <div class="section-title">Do'stlarim</div>
+    <div id="friends-grid" class="friends-grid">
+      <div class="loading-screen"><div class="spinner"></div></div>
+    </div>
+  </div>
+  <nav class="bottom-nav">
+    <button class="bottom-nav-btn" onclick="showScreen('screen-vote')">
+      <span class="icon">⚡</span> Tanlash
+    </button>
+    <button class="bottom-nav-btn active">
+      <span class="icon">👥</span> Do'stlar
+    </button>
+    <button class="bottom-nav-btn" onclick="showScreen('screen-profile')">
+      <span class="icon">👤</span> Profil
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     SCREEN 6: PROFILE
+═══════════════════════════════════════════════════ -->
+<div class="screen" id="screen-profile">
+  <nav class="navbar">
+    <div class="nav-logo">Match<span>Up</span></div>
+    <div class="nav-right">
+      <button class="btn btn-secondary btn-sm" id="btn-logout">Chiqish</button>
+    </div>
+  </nav>
+  <div class="profile-page">
+    <div class="profile-hero">
+      <div class="profile-avatar" id="profile-avatar">👤</div>
+      <div class="profile-name" id="profile-name">Yuklanmoqda...</div>
+      <div class="profile-role" id="profile-role">—</div>
+      <div class="profile-stats">
+        <div class="stat"><div class="stat-num" id="stat-votes">0</div><div class="stat-lbl">Ovozlar</div></div>
+        <div class="stat"><div class="stat-num" id="stat-friends">0</div><div class="stat-lbl">Do'stlar</div></div>
+        <div class="stat"><div class="stat-num" id="stat-requests">0</div><div class="stat-lbl">So'rovlar</div></div>
+      </div>
+    </div>
+    <div class="profile-section">
+      <div class="profile-section-title">Shaxsiy ma'lumotlar</div>
+      <div class="profile-row"><span>Yosh</span><span class="profile-row-val" id="p-age">—</span></div>
+      <div class="profile-row"><span>Shahar</span><span class="profile-row-val" id="p-city">—</span></div>
+      <div class="profile-row"><span>Ish / O'qish</span><span class="profile-row-val" id="p-work">—</span></div>
+      <div class="profile-row"><span>Jins</span><span class="profile-row-val" id="p-gender">—</span></div>
+    </div>
+    <div class="profile-section">
+      <div class="profile-section-title">Ijtimoiy tarmoqlar</div>
+      <div class="profile-row"><span>Telegram</span><span class="profile-row-val" id="p-telegram">—</span></div>
+      <div class="profile-row"><span>Instagram</span><span class="profile-row-val" id="p-instagram">—</span></div>
+    </div>
+    <button class="btn btn-secondary" style="width:100%;" onclick="showScreen('screen-setup-edit')">✏️ Profilni tahrirlash</button>
+  </div>
+  <nav class="bottom-nav">
+    <button class="bottom-nav-btn" onclick="showScreen('screen-vote')">
+      <span class="icon">⚡</span> Tanlash
+    </button>
+    <button class="bottom-nav-btn" onclick="showScreen('screen-friends')">
+      <span class="icon">👥</span> Do'stlar
+    </button>
+    <button class="bottom-nav-btn active">
+      <span class="icon">👤</span> Profil
+    </button>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     REQUESTS SIDE PANEL
+═══════════════════════════════════════════════════ -->
+<div class="requests-panel" id="requests-panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+    <div class="panel-title">Do'stlik so'rovlar</div>
+    <button class="btn btn-ghost btn-sm" onclick="closeRequestsPanel()">✕</button>
+  </div>
+  <div id="requests-list">
+    <div class="empty-state">
+      <div class="icon">🫶</div>
+      <h3>Hali so'rov yo'q</h3>
+      <p>Kimdir sizni tanlaganda bu yerda ko'rinadi</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     MODAL: FRIEND ACCEPTED
+═══════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-connected">
+  <div class="modal">
+    <div class="modal-title">🎉 Do'stlashildi!</div>
+    <div class="modal-body" id="modal-connected-text">U ham sizni qabul qildi! Endi muloqot boshlashingiz mumkin:</div>
+    <div id="modal-social-links"></div>
+    <div class="modal-actions" style="margin-top:16px;">
+      <button class="btn btn-primary" style="flex:1;" onclick="closeModal('modal-connected')">Ajoyib! 🔥</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════
+     TOAST CONTAINER
+═══════════════════════════════════════════════════ -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- ─────────────────────────────────────────────── -->
+<script>
+/* ════════════════════════════════════════════════
+   CONFIG — Supabase
+   Siz bu yerga o'z Supabase URL va anon key ni kiriting
+════════════════════════════════════════════════ */
+const SUPABASE_URL  = 'https://YOUR_PROJECT.supabase.co';
+const SUPABASE_ANON = 'YOUR_ANON_KEY';
+
+let supabase = null;
+let currentUser = null;
+let currentProfile = null;
+let voteCount = 0;
+let selectedGender = null;
+let avatarBase64 = null;
+let subscriptions = [];
+
+/* ════════════════════════════════════════════════
+   DEMO DATA (Supabase ulanmasa ishlatiladi)
+════════════════════════════════════════════════ */
+const DEMO_PROFILES = [
+  { id:'d1', full_name:'Malika Yusupova',  age:22, city:'Toshkent',  occupation:'TATU talabasi',   gender:'female', avatar_emoji:'👩', telegram:'@malika_uz',  instagram:'@malika.uz',  vote_score:145 },
+  { id:'d2', full_name:'Zulfiya Rahimova', age:24, city:'Samarqand', occupation:'Dizayner',         gender:'female', avatar_emoji:'👩‍🦱', telegram:'@zulfiya_s',  instagram:'@zulfiya.s',  vote_score:98  },
+  { id:'d3', full_name:'Mohira Tosheva',   age:21, city:'Andijon',   occupation:'Meditsina talabasi',gender:'female', avatar_emoji:'👩‍⚕️', telegram:'@mohira_and', instagram:null,          vote_score:76  },
+  { id:'d4', full_name:'Sarvinoz Mirzaeva',age:23, city:'Toshkent',  occupation:'Dasturchi',        gender:'female', avatar_emoji:'👩‍💻', telegram:'@sarvi_dev',  instagram:'@sarvi.dev', vote_score:210 },
+  { id:'d5', full_name:'Dilorom Nazarova', age:25, city:'Buxoro',    occupation:'Muallima',         gender:'female', avatar_emoji:'👩‍🏫', telegram:'@dilorom_b',  instagram:'@dilorom.b', vote_score:62  },
+  { id:'d6', full_name:'Aziz Karimov',     age:23, city:'Toshkent',  occupation:'Arxitektor',       gender:'male',   avatar_emoji:'👨‍💼', telegram:'@aziz_k',     instagram:'@aziz.k',    vote_score:134 },
+  { id:'d7', full_name:'Jasur Ergashev',   age:26, city:'Namangan',  occupation:'IT Muhandis',      gender:'male',   avatar_emoji:'👨‍💻', telegram:'@jasur_n',    instagram:null,         vote_score:89  },
+  { id:'d8', full_name:'Bobur Xoliqov',    age:22, city:'Farg\'ona', occupation:'Texnik',           gender:'male',   avatar_emoji:'🧑‍🔧', telegram:'@bobur_f',    instagram:'@bobur.f',   vote_score:55  },
+];
+
+const DEMO_FRIENDS = [
+  { id:'f1', full_name:'Dilnoza Ashurova', age:23, city:'Toshkent', gender:'female', avatar_emoji:'👩‍🎨', online:true  },
+  { id:'f2', full_name:'Shahlo Qosimova',  age:21, city:'Namangan', gender:'female', avatar_emoji:'👩‍🎓', online:false },
+  { id:'f3', full_name:'Nargiza Jurayeva', age:24, city:'Toshkent', gender:'female', avatar_emoji:'👩',   online:true  },
+];
+
+let demoQueue = [];
+let demoIndex = 0;
+let demoMode  = false;
+let demoUser  = {
+  id:'demo_me',
+  full_name:'Siz (Demo)',
+  age:22,
+  city:'Toshkent',
+  occupation:'IT Ishqibozi',
+  gender:'male',
+  avatar_emoji:'🧑‍💻',
+  telegram:'@demo_user',
+  instagram:'@demo.user',
+  vote_score:0,
+  friends_count:3,
+  requests_count:1,
+};
+
+/* ════════════════════════════════════════════════
+   INIT
+════════════════════════════════════════════════ */
+window.addEventListener('load', async () => {
+  if (SUPABASE_URL !== 'https://YOUR_PROJECT.supabase.co') {
+    supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    await checkSession();
+  }
+});
+
+async function checkSession() {
+  if (!supabase) return;
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session) {
+    currentUser = session.user;
+    await loadProfile(currentUser.id);
+  }
+}
+
+async function loadProfile(userId) {
+  const { data } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', userId)
+    .single();
+
+  if (data && data.full_name) {
+    currentProfile = data;
+    enterApp();
+  } else {
+    showScreen('screen-setup');
+  }
+}
+
+function enterApp() {
+  if (demoMode) {
+    currentProfile = demoUser;
+  }
+  updateNavAvatar();
+  fillProfilePage();
+  loadVotePair();
+  loadFriends();
+  if (supabase && !demoMode) {
+    subscribeToRequests();
+  }
+  showScreen('screen-vote');
+}
+
+/* ════════════════════════════════════════════════
+   SCREEN NAVIGATION
+════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  if (el) el.classList.add('active');
+}
+
+/* ════════════════════════════════════════════════
+   SPLASH BUTTONS
+════════════════════════════════════════════════ */
+document.getElementById('btn-google').onclick = async () => {
+  if (!supabase) return toast('Avval Supabase konfiguratsiyasini kiriting', 'error');
+  const { error } = await supabase.auth.signInWithOAuth({ provider:'google' });
+  if (error) toast(error.message, 'error');
+};
+
+document.getElementById('btn-email-login').onclick = () => showScreen('screen-auth');
+document.getElementById('btn-back-to-splash').onclick = () => showScreen('screen-splash');
+
+document.getElementById('btn-demo').onclick = () => {
+  demoMode = true;
+  demoQueue = shuffleArray([...DEMO_PROFILES].filter(p => p.gender === 'female')); // male demo user sees females
+  demoIndex = 0;
+  enterApp();
+};
+
+/* ════════════════════════════════════════════════
+   AUTH SCREEN
+════════════════════════════════════════════════ */
+document.getElementById('btn-to-register').onclick = () => {
+  document.getElementById('auth-login-view').style.display = 'none';
+  document.getElementById('auth-register-view').style.display = '';
+};
+document.getElementById('btn-back-to-login').onclick = () => {
+  document.getElementById('auth-login-view').style.display = '';
+  document.getElementById('auth-register-view').style.display = 'none';
+};
+
+document.getElementById('btn-signin').onclick = async () => {
+  const email = document.getElementById('auth-email').value.trim();
+  const pass  = document.getElementById('auth-password').value;
+  if (!email || !pass) return toast('Email va parol kiriting', 'error');
+  const btn = document.getElementById('btn-signin');
+  btn.disabled = true; btn.textContent = 'Yuklanmoqda...';
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Kirish';
+  if (error) return toast(error.message, 'error');
+  currentUser = data.user;
+  await loadProfile(currentUser.id);
+};
+
+document.getElementById('btn-signup').onclick = async () => {
+  const email = document.getElementById('reg-email').value.trim();
+  const pass  = document.getElementById('reg-password').value;
+  if (!email || !pass) return toast('Email va parol kiriting', 'error');
+  if (pass.length < 6) return toast('Parol kamida 6 ta belgi bo\'lishi kerak', 'error');
+  const btn = document.getElementById('btn-signup');
+  btn.disabled = true; btn.textContent = 'Yuklanmoqda...';
+  const { data, error } = await supabase.auth.signUp({ email, password: pass });
+  btn.disabled = false; btn.textContent = 'Davom etish →';
+  if (error) return toast(error.message, 'error');
+  currentUser = data.user;
+  toast('Tasdiqlash emaili yuborildi! Lekin davom etishingiz mumkin.', 'success');
+  showScreen('screen-setup');
+};
+
+/* ════════════════════════════════════════════════
+   PROFILE SETUP
+════════════════════════════════════════════════ */
+function selectGender(g) {
+  selectedGender = g;
+  document.getElementById('gender-male').classList.toggle('selected', g === 'male');
+  document.getElementById('gender-female').classList.toggle('selected', g === 'female');
+}
+
+document.getElementById('avatar-file-input').onchange = function () {
+  const file = this.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    avatarBase64 = e.target.result;
+    const preview = document.getElementById('avatar-preview');
+    preview.innerHTML = `<img src="${avatarBase64}" />`;
+  };
+  reader.readAsDataURL(file);
+};
+
+document.getElementById('btn-save-profile').onclick = async () => {
+  const firstname  = document.getElementById('setup-firstname').value.trim();
+  const lastname   = document.getElementById('setup-lastname').value.trim();
+  const age        = parseInt(document.getElementById('setup-age').value);
+  const city       = document.getElementById('setup-city').value.trim();
+  const work       = document.getElementById('setup-work').value.trim();
+  const telegram   = document.getElementById('setup-telegram').value.trim();
+  const instagram  = document.getElementById('setup-instagram').value.trim();
+
+  if (!firstname || !lastname) return toast('Ism va familiyani kiriting', 'error');
+  if (!age || age < 16)        return toast('Yoshingizni to\'g\'ri kiriting', 'error');
+  if (!city)                   return toast('Shaharni kiriting', 'error');
+  if (!selectedGender)         return toast('Jins tanlang', 'error');
+
+  const btn = document.getElementById('btn-save-profile');
+  btn.disabled = true; btn.textContent = 'Saqlanmoqda...';
+
+  try {
+    let avatar_url = null;
+    if (avatarBase64 && supabase && !demoMode) {
+      const file = document.getElementById('avatar-file-input').files[0];
+      const ext  = file.name.split('.').pop();
+      const path = `${currentUser.id}/avatar.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
+      if (!upErr) {
+        const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+        avatar_url = urlData.publicUrl;
+      }
+    }
+
+    const profileData = {
+      id:          demoMode ? 'demo_me' : currentUser.id,
+      full_name:   `${firstname} ${lastname}`,
+      age,
+      city,
+      occupation:  work,
+      gender:      selectedGender,
+      telegram:    telegram || null,
+      instagram:   instagram || null,
+      avatar_url,
+      vote_score:  0,
+      updated_at:  new Date().toISOString(),
+    };
+
+    if (!demoMode && supabase) {
+      const { error } = await supabase.from('profiles').upsert(profileData);
+      if (error) throw error;
+    }
+
+    currentProfile = profileData;
+    demoUser = { ...demoUser, ...profileData };
+    if (demoMode) {
+      demoQueue = shuffleArray([...DEMO_PROFILES].filter(p => p.gender !== selectedGender ? true : false));
+      // Opposite gender filter
+      demoQueue = DEMO_PROFILES.filter(p => p.gender !== selectedGender);
+      demoQueue = shuffleArray(demoQueue);
+      demoIndex = 0;
+    }
+    toast('Profil muvaffaqiyatli saqlandi! 🎉', 'success');
+    enterApp();
+  } catch (err) {
+    toast('Xato: ' + err.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = 'Profil saqlash va boshlash →';
+};
+
+/* ════════════════════════════════════════════════
+   VOTE LOGIC
+════════════════════════════════════════════════ */
+async function loadVotePair() {
+  const arena = document.getElementById('vote-arena');
+  arena.innerHTML = '<div class="loading-screen"><div class="spinner"></div><span>Profillar yuklanmoqda...</span></div>';
+
+  let pair = [];
+  if (demoMode) {
+    pair = getDemoPair();
+  } else if (supabase) {
+    pair = await fetchRealPair();
+  }
+
+  if (pair.length < 2) {
+    arena.innerHTML = `
+      <div class="empty-state">
+        <div class="icon">🎯</div>
+        <h3>Barchani ko'rdingiz!</h3>
+        <p>Yangi foydalanuvchilar qo'shilganda yana ko'rasiz</p>
+      </div>`;
+    return;
+  }
+
+  renderVotePair(pair[0], pair[1]);
+}
+
+function getDemoPair() {
+  if (demoIndex + 1 >= demoQueue.length) {
+    demoIndex = 0;
+    demoQueue = shuffleArray(demoQueue);
+  }
+  const pair = [demoQueue[demoIndex], demoQueue[demoIndex + 1]];
+  demoIndex += 2;
+  return pair;
+}
+
+async function fetchRealPair() {
+  const myGender = currentProfile.gender;
+  const targetGender = myGender === 'male' ? 'female' : 'male';
+  const { data } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('gender', targetGender)
+    .neq('id', currentProfile.id)
+    .limit(20);
+  if (!data || data.length < 2) return [];
+  const shuffled = shuffleArray(data);
+  return [shuffled[0], shuffled[1]];
+}
+
+function renderVotePair(a, b) {
+  const arena = document.getElementById('vote-arena');
+  arena.innerHTML = `
+    ${makeVoteCard(a, 'card-a')}
+    <div class="vote-vs">
+      <div class="vs-badge">VS</div>
+      <div class="vote-skip" onclick="loadVotePair()">o'tkazib yuborish</div>
+    </div>
+    ${makeVoteCard(b, 'card-b')}
+  `;
+
+  document.getElementById('card-a').onclick = () => handleVote(a, b, 'card-a', 'card-b');
+  document.getElementById('card-b').onclick = () => handleVote(b, a, 'card-b', 'card-a');
+}
+
+function makeVoteCard(profile, cardId) {
+  const imgContent = profile.avatar_url
+    ? `<img src="${profile.avatar_url}" loading="lazy" />`
+    : (profile.avatar_emoji || '👤');
+
+  return `
+    <div class="vote-card" id="${cardId}" style="transform-origin:bottom center;">
+      <div class="vote-card-img">${imgContent}</div>
+      <div class="vote-card-badge">⭐ ${profile.vote_score || 0}</div>
+      <div class="vote-card-info">
+        <div class="vote-card-name">${profile.full_name}</div>
+        <div class="vote-card-meta">${profile.age} yosh · ${profile.city || '—'}</div>
+        <div class="vote-card-meta">${profile.occupation || ''}</div>
+        <div class="vote-card-location">📍 ${profile.city || 'Noma\'lum'}</div>
+      </div>
+    </div>
+  `;
+}
+
+async function handleVote(chosen, rejected, chosenId, rejectedId) {
+  const chosenEl   = document.getElementById(chosenId);
+  const rejectedEl = document.getElementById(rejectedId);
+  if (!chosenEl || chosenEl.classList.contains('chosen')) return;
+
+  chosenEl.classList.add('chosen');
+  rejectedEl.classList.add('rejected');
+  voteCount++;
+
+  // update score bar
+  const fill = document.getElementById('score-fill');
+  if (fill) fill.style.width = Math.min(voteCount * 5, 100) + '%';
+
+  if (!demoMode && supabase) {
+    await Promise.all([
+      supabase.from('votes').insert({ voter_id: currentProfile.id, voted_for_id: chosen.id }),
+      supabase.from('profiles').update({ vote_score: (chosen.vote_score || 0) + 1 }).eq('id', chosen.id),
+      supabase.from('friend_requests').insert({
+        sender_id:   currentProfile.id,
+        receiver_id: chosen.id,
+        status:      'pending'
+      }).select().single()
+    ]);
+  }
+
+  toast(`👍 ${chosen.full_name} ga so'rov yuborildi!`, 'success');
+
+  setTimeout(() => loadVotePair(), 700);
+}
+
+/* ════════════════════════════════════════════════
+   REQUESTS PANEL
+════════════════════════════════════════════════ */
+document.getElementById('btn-open-requests').onclick = openRequestsPanel;
+document.getElementById('btn-open-requests2').onclick = openRequestsPanel;
+
+function openRequestsPanel() {
+  document.getElementById('requests-panel').classList.add('open');
+  loadRequests();
+}
+function closeRequestsPanel() {
+  document.getElementById('requests-panel').classList.remove('open');
+}
+
+async function loadRequests() {
+  const list = document.getElementById('requests-list');
+  list.innerHTML = '<div class="loading-screen"><div class="spinner"></div></div>';
+
+  let requests = [];
+  if (demoMode) {
+    requests = [{
+      id: 'req1',
+      sender: { id:'f9', full_name:'Kamola Mirzaeva', age:22, city:'Toshkent', avatar_emoji:'👩‍🎤', telegram:'@kamola_t', instagram:'@kamola.t' }
+    }];
+  } else if (supabase) {
+    const { data } = await supabase
+      .from('friend_requests')
+      .select('*, sender:profiles!sender_id(*)')
+      .eq('receiver_id', currentProfile.id)
+      .eq('status', 'pending');
+    requests = data || [];
+  }
+
+  if (!requests.length) {
+    list.innerHTML = `<div class="empty-state">
+      <div class="icon">🫶</div>
+      <h3>Hali so'rov yo'q</h3>
+      <p>Kimdir sizni tanlaganda bu yerda ko'rinadi</p>
+    </div>`;
+    return;
+  }
+
+  list.innerHTML = requests.map(req => {
+    const s = req.sender;
+    const imgContent = s.avatar_url ? `<img src="${s.avatar_url}" />` : (s.avatar_emoji || '👤');
+    return `
+      <div class="request-item" id="req-item-${req.id}">
+        <div class="req-avatar">${imgContent}</div>
+        <div class="req-info">
+          <div class="req-name">${s.full_name}</div>
+          <div class="req-meta">${s.age || '—'} yosh · ${s.city || '—'}</div>
+          <div class="req-actions">
+            <button class="btn btn-primary btn-sm" onclick="acceptRequest('${req.id}','${s.id}')">✓ Qabul</button>
+            <button class="btn btn-secondary btn-sm" onclick="declineRequest('${req.id}')">✕</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function acceptRequest(reqId, senderId) {
+  let senderProfile = null;
+  if (demoMode) {
+    senderProfile = { full_name:'Kamola Mirzaeva', telegram:'@kamola_t', instagram:'@kamola.t' };
+  } else if (supabase) {
+    await supabase.from('friend_requests').update({ status:'accepted' }).eq('id', reqId);
+    await supabase.from('friendships').insert([
+      { user_a_id: currentProfile.id, user_b_id: senderId },
+    ]);
+    const { data } = await supabase.from('profiles').select('*').eq('id', senderId).single();
+    senderProfile = data;
+  }
+
+  document.getElementById('req-item-' + reqId)?.remove();
+  showConnectedModal(senderProfile);
+  toast('Do\'stlashildi! 🎉', 'success');
+  loadFriends();
+}
+
+async function declineRequest(reqId) {
+  if (!demoMode && supabase) {
+    await supabase.from('friend_requests').update({ status:'declined' }).eq('id', reqId);
+  }
+  document.getElementById('req-item-' + reqId)?.remove();
+  toast('So\'rov rad etildi', '');
+}
+
+function showConnectedModal(profile) {
+  if (!profile) return;
+  document.getElementById('modal-connected-text').textContent =
+    `${profile.full_name} sizning so'rovingizni qabul qildi! Bog'lanish uchun:`;
+
+  const links = [];
+  if (profile.telegram)  links.push(`<a class="social-link" href="https://t.me/${profile.telegram.replace('@','')}" target="_blank"><span class="social-icon">✈️</span> ${profile.telegram} (Telegram)</a>`);
+  if (profile.instagram) links.push(`<a class="social-link" href="https://instagram.com/${profile.instagram.replace('@','')}" target="_blank"><span class="social-icon">📸</span> ${profile.instagram} (Instagram)</a>`);
+  if (!links.length)     links.push(`<div style="color:var(--muted);font-size:14px;">Hozircha ijtimoiy tarmoq qo'shilmagan</div>`);
+
+  document.getElementById('modal-social-links').innerHTML = links.join('');
+  document.getElementById('modal-connected').classList.add('open');
+}
+
+/* ════════════════════════════════════════════════
+   FRIENDS
+════════════════════════════════════════════════ */
+async function loadFriends() {
+  const grid = document.getElementById('friends-grid');
+  if (!grid) return;
+
+  let friends = [];
+  if (demoMode) {
+    friends = DEMO_FRIENDS;
+  } else if (supabase) {
+    const { data } = await supabase
+      .from('friendships')
+      .select('*, friend:profiles!user_b_id(*)')
+      .eq('user_a_id', currentProfile.id);
+    friends = (data || []).map(f => f.friend).filter(Boolean);
+  }
+
+  if (!friends.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
+      <div class="icon">🌱</div>
+      <h3>Hali do'stlar yo'q</h3>
+      <p>Ovoz bering va yangi do'stlar toping!</p>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = friends.map(f => {
+    const imgContent = f.avatar_url ? `<img src="${f.avatar_url}" />` : (f.avatar_emoji || '👤');
+    const onlineDot  = f.online ? '<span class="online-dot"></span>' : '';
+    return `
+      <div class="friend-card">
+        <div class="friend-card-img">${imgContent}</div>
+        <div class="friend-card-body">
+          <div class="friend-card-name">${f.full_name}</div>
+          <div class="friend-card-meta">${onlineDot}${f.city || '—'}</div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+/* ════════════════════════════════════════════════
+   PROFILE PAGE
+════════════════════════════════════════════════ */
+function fillProfilePage() {
+  const p = currentProfile || demoUser;
+  if (!p) return;
+
+  const genderLabel = p.gender === 'male' ? 'Erkak' : (p.gender === 'female' ? 'Ayol' : '—');
+
+  document.getElementById('profile-name').textContent   = p.full_name || '—';
+  document.getElementById('profile-role').textContent   = p.occupation || '—';
+  document.getElementById('p-age').textContent          = p.age ? p.age + ' yosh' : '—';
+  document.getElementById('p-city').textContent         = p.city || '—';
+  document.getElementById('p-work').textContent         = p.occupation || '—';
+  document.getElementById('p-gender').textContent       = genderLabel;
+  document.getElementById('p-telegram').textContent     = p.telegram || '—';
+  document.getElementById('p-instagram').textContent    = p.instagram || '—';
+  document.getElementById('stat-votes').textContent     = p.vote_score || 0;
+  document.getElementById('stat-friends').textContent   = p.friends_count || 0;
+  document.getElementById('stat-requests').textContent  = p.requests_count || 0;
+
+  const avatarEl = document.getElementById('profile-avatar');
+  if (p.avatar_url) {
+    avatarEl.innerHTML = `<img src="${p.avatar_url}" />`;
+  } else if (p.avatar_emoji) {
+    avatarEl.textContent = p.avatar_emoji;
+  }
+}
+
+function updateNavAvatar() {
+  const p = currentProfile || demoUser;
+  if (!p) return;
+  const el = document.getElementById('nav-avatar-btn');
+  if (!el) return;
+  if (p.avatar_url) {
+    el.innerHTML = `<img src="${p.avatar_url}" />`;
+  } else {
+    el.textContent = (p.full_name || 'U')[0].toUpperCase();
+  }
+}
+
+/* ════════════════════════════════════════════════
+   LOGOUT
+════════════════════════════════════════════════ */
+document.getElementById('btn-logout').onclick = async () => {
+  if (supabase) await supabase.auth.signOut();
+  currentUser = null; currentProfile = null;
+  demoMode = false; voteCount = 0;
+  subscriptions.forEach(s => { try { s.unsubscribe(); } catch(e){} });
+  subscriptions = [];
+  showScreen('screen-splash');
+  toast('Chiqildi', '');
+};
+
+/* ════════════════════════════════════════════════
+   REALTIME SUBSCRIPTIONS
+════════════════════════════════════════════════ */
+function subscribeToRequests() {
+  if (!supabase || !currentProfile) return;
+  const ch = supabase
+    .channel('friend-requests-' + currentProfile.id)
+    .on('postgres_changes', {
+      event: 'INSERT',
+      schema: 'public',
+      table: 'friend_requests',
+      filter: `receiver_id=eq.${currentProfile.id}`
+    }, () => {
+      document.getElementById('btn-open-requests').classList.add('notif-dot');
+      toast('Yangi do\'stlik so\'rovi keldi! 🔔', 'success');
+    })
+    .subscribe();
+  subscriptions.push(ch);
+}
+
+/* ════════════════════════════════════════════════
+   UTILS
+════════════════════════════════════════════════ */
+function toast(msg, type = '') {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Click outside requests panel to close
+document.addEventListener('click', e => {
+  const panel = document.getElementById('requests-panel');
+  const btns  = [document.getElementById('btn-open-requests'), document.getElementById('btn-open-requests2')];
+  if (panel.classList.contains('open') && !panel.contains(e.target) && !btns.includes(e.target)) {
+    closeRequestsPanel();
+  }
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════
+     SUPABASE SQL SCHEMA GUIDE (HTML comment)
+
+  Run these in your Supabase SQL editor:
+
+  -- 1. Profiles table
+  CREATE TABLE profiles (
+    id           UUID PRIMARY KEY REFERENCES auth.users(id),
+    full_name    TEXT NOT NULL,
+    age          INT,
+    city         TEXT,
+    occupation   TEXT,
+    gender       TEXT CHECK (gender IN ('male','female')),
+    telegram     TEXT,
+    instagram    TEXT,
+    avatar_url   TEXT,
+    vote_score   INT DEFAULT 0,
+    updated_at   TIMESTAMPTZ DEFAULT now()
+  );
+
+  -- 2. Friend requests
+  CREATE TABLE friend_requests (
+    id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sender_id    UUID REFERENCES profiles(id),
+    receiver_id  UUID REFERENCES profiles(id),
+    status       TEXT DEFAULT 'pending' CHECK (status IN ('pending','accepted','declined')),
+    created_at   TIMESTAMPTZ DEFAULT now(),
+    UNIQUE(sender_id, receiver_id)
+  );
+
+  -- 3. Friendships
+  CREATE TABLE friendships (
+    id       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_a_id UUID REFERENCES profiles(id),
+    user_b_id UUID REFERENCES profiles(id),
+    created_at TIMESTAMPTZ DEFAULT now()
+  );
+
+  -- 4. Votes (optional analytics)
+  CREATE TABLE votes (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    voter_id    UUID REFERENCES profiles(id),
+    voted_for_id UUID REFERENCES profiles(id),
+    created_at  TIMESTAMPTZ DEFAULT now()
+  );
+
+  -- 5. RLS Policies
+  ALTER TABLE profiles       ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE friend_requests ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE friendships    ENABLE ROW LEVEL SECURITY;
+  ALTER TABLE votes          ENABLE ROW LEVEL SECURITY;
+
+  -- Profiles: anyone can read, only owner can write
+  CREATE POLICY "profiles_read_all"  ON profiles FOR SELECT USING (true);
+  CREATE POLICY "profiles_own_write" ON profiles FOR ALL    USING (auth.uid() = id);
+
+  -- Friend requests: sender/receiver can access
+  CREATE POLICY "req_insert"  ON friend_requests FOR INSERT WITH CHECK (auth.uid() = sender_id);
+  CREATE POLICY "req_select"  ON friend_requests FOR SELECT USING (auth.uid() IN (sender_id, receiver_id));
+  CREATE POLICY "req_update"  ON friend_requests FOR UPDATE USING (auth.uid() = receiver_id);
+
+  -- Friendships
+  CREATE POLICY "friends_select" ON friendships FOR SELECT USING (auth.uid() IN (user_a_id, user_b_id));
+  CREATE POLICY "friends_insert" ON friendships FOR INSERT WITH CHECK (auth.uid() IN (user_a_id, user_b_id));
+
+  -- 6. Storage bucket for avatars
+  INSERT INTO storage.buckets (id, name, public) VALUES ('avatars', 'avatars', true);
+  CREATE POLICY "avatar_upload"   ON storage.objects FOR INSERT WITH CHECK (auth.uid()::text = (storage.foldername(name))[1]);
+  CREATE POLICY "avatar_read_all" ON storage.objects FOR SELECT USING (bucket_id = 'avatars');
+
+═══════════════════════════════════════════════════ -->
+</body>
+</html>
